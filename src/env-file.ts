@@ -84,6 +84,18 @@ export function assignEnvKeys(existing: string, updates: Record<string, string>)
   return text.endsWith("\n") ? text : `${text}\n`;
 }
 
+export function removeEnvKeys(existing: string, keys: string[]): string {
+  const selected = new Set(keys);
+  const output: string[] = [];
+  for (const line of existing.split(/\r?\n/)) {
+    const match = line.match(/^\s*(?:export\s+)?([A-Za-z0-9_]+)\s*=/);
+    if (match && selected.has(match[1])) continue;
+    output.push(line);
+  }
+  const text = output.join("\n").replace(/\n+$/, "");
+  return text === "" ? "" : `${text}\n`;
+}
+
 export function readSettings(envPath: string): ConnectionSettings {
   const settings = Object.fromEntries(MANAGED_KEYS.map((key) => [key, ""])) as ConnectionSettings;
   if (!existsSync(envPath)) return settings;
@@ -104,4 +116,9 @@ export function writeSettings(envPath: string, values: ConnectionSettings): void
 export function writeEnvKeys(envPath: string, updates: Record<string, string>): void {
   const existing = existsSync(envPath) ? readFileSync(envPath, "utf8") : "";
   writeFileSync(envPath, assignEnvKeys(existing, updates), { encoding: "utf8", mode: 0o600 });
+}
+
+export function deleteEnvKeys(envPath: string, keys: string[]): void {
+  const existing = existsSync(envPath) ? readFileSync(envPath, "utf8") : "";
+  writeFileSync(envPath, removeEnvKeys(existing, keys), { encoding: "utf8", mode: 0o600 });
 }

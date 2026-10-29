@@ -71,6 +71,12 @@ npm run layout -- sites/site.yaml
 npm run site -- sites/site.yaml
 ```
 
+`destroy` removes only the site in the YAML file. It deletes that hostname's A record when the address matches, its MySQL database and user, its cPanel subdomain, and `public_html/<label>`. It then removes that site's database and WordPress keys from `.env`. It does not delete the Cloudflare zone, the main domain, other DNS records, other databases, or the hosting account. Type the hostname when asked. `--yes` skips that question.
+
+```bash
+npm run destroy -- sites/site.yaml
+```
+
 Exit code `0` means the checks passed or the DNS record was created, updated, or already correct. Exit code `1` means a check or the Cloudflare API failed. Exit code `2` means setup was cancelled, `.env` or the site file is missing, or the command name is unknown.
 
 The private key stays on this machine. `.env` stores only its path and is gitignored.

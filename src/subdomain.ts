@@ -81,6 +81,17 @@ export function planSubdomain(hostname: string, domains: DomainList): SubdomainP
   return { action: "create", label: named.label, rootDomain: named.rootDomain, directory: `public_html/${named.label}` };
 }
 
+export function planSubdomainRemoval(hostname: string, domains: DomainList): SubdomainPlan | { action: "remove"; hostname: string } {
+  const name = hostname.toLowerCase();
+  const named = directSubdomainLabel(hostname, domains.mainDomain);
+  if ("reason" in named) return { action: "fail", reason: named.reason };
+  const owns = (values: string[]) => values.some((value) => value.toLowerCase() === name);
+  if (owns(domains.addonDomains)) return { action: "fail", reason: "An addon domain already uses this hostname" };
+  if (owns(domains.parkedDomains)) return { action: "fail", reason: "A parked domain already uses this hostname" };
+  if (!owns(domains.subDomains)) return { action: "unchanged" };
+  return { action: "remove", hostname: name };
+}
+
 async function cpanel(url: string, username: string, token: string, fetchImpl: FetchLike): Promise<unknown> {
   const response = await fetchImpl(url, {
     method: "GET",
@@ -119,4 +130,28 @@ export async function ensureSubdomain(input: {
   url.searchParams.set("dir", plan.directory);
   await cpanel(url.toString(), username, token, fetchImpl);
   return { action: "created", hostname: input.hostname.toLowerCase(), directory: plan.directory };
+}
+
+export async function deleteSubdomain(input: {
+  host: string;
+  port: string;
+  username: string;
+  token: string;
+  hostname: string;
+  fetchImpl?: FetchLike;
+}): Promise<{ action: "removed" | "unchanged"; hostname: string }> {
+  const fetchImpl = input.fetchImpl ?? fetch;
+  const username = input.username.trim();
+  const token = input.token.trim();
+  const origin = `https://${input.host}:${input.port}`;
+  const listed = await cpanel(`${origin}/execute/DomainInfo/list_domains`, username, token, fetchImpl);
+  const plan = planSubdomainRemoval(input.hostname, readDomainList(listed));
+  if (plan.action === "fail") throw new SubdomainError(plan.reason);
+  if (plan.action === "unchanged" || plan.action === "create") {
+    return { action: "unchanged", hostname: input.hostname.toLowerCase() };
+  }
+  const url = new URL(`${origin}/execute/SubDomain/delsubdomain`);
+  url.searchParams.set("domain", plan.hostname);
+  await cpanel(url.toString(), username, token, fetchImpl);
+  return { action: "removed", hostname: plan.hostname };
 }

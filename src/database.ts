@@ -206,3 +206,49 @@ function mainDomainFrom(body: unknown): string {
   }
   return data.main_domain;
 }
+
+export async function removeDatabase(input: {
+  host: string;
+  port: string;
+  username: string;
+  token: string;
+  hostname: string;
+  fetchImpl?: FetchLike;
+}): Promise<{ action: "removed" | "unchanged"; database: string }> {
+  const fetchImpl = input.fetchImpl ?? fetch;
+  const username = input.username.trim();
+  const token = input.token.trim();
+  const origin = `https://${input.host}:${input.port}`;
+  const domains = await cpanel(`${origin}/execute/DomainInfo/list_domains`, username, token, fetchImpl, [token]);
+  const named = directSubdomainLabel(input.hostname, mainDomainFrom(domains));
+  if ("reason" in named) throw new DatabaseError(named.reason);
+
+  const restrictions = readMysqlRestrictions(await cpanel(`${origin}/execute/Mysql/get_restrictions`, username, token, fetchImpl, [token]));
+  const databases = readMysqlNames(await cpanel(`${origin}/execute/Mysql/list_databases`, username, token, fetchImpl, [token]));
+  const users = readMysqlNames(await cpanel(`${origin}/execute/Mysql/list_users`, username, token, fetchImpl, [token]));
+  const plan = planDatabase({
+    label: named.label,
+    prefix: restrictions.prefix,
+    maxDatabaseLength: restrictions.maxDatabaseLength,
+    maxUsernameLength: restrictions.maxUsernameLength,
+    databases,
+    users,
+  });
+  if (plan.action === "fail") throw new DatabaseError(plan.reason);
+
+  const secrets = [token];
+  if (!plan.createUser) {
+    const url = new URL(`${origin}/execute/Mysql/delete_user`);
+    url.searchParams.set("name", plan.full);
+    await cpanel(url.toString(), username, token, fetchImpl, secrets);
+  }
+  if (!plan.createDatabase) {
+    const url = new URL(`${origin}/execute/Mysql/delete_database`);
+    url.searchParams.set("name", plan.full);
+    await cpanel(url.toString(), username, token, fetchImpl, secrets);
+  }
+  return {
+    action: plan.createDatabase && plan.createUser ? "unchanged" : "removed",
+    database: plan.full,
+  };
+}

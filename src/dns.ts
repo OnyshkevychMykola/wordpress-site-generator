@@ -30,6 +30,18 @@ export function zoneCandidates(hostname: string): string[] {
 
 export type ExistingDnsPolicy = "update" | "skip";
 
+export function planDnsRemoval(input: {
+  aRecords: DnsRecordRef[];
+  cnameCount: number;
+  ipv4: string;
+}): { action: "remove"; id: string } | { action: "unchanged" } | { action: "fail"; reason: string } {
+  if (input.cnameCount > 0) return { action: "fail", reason: "A CNAME record already uses this hostname" };
+  if (input.aRecords.length > 1) return { action: "fail", reason: "Several A records already use this hostname" };
+  if (input.aRecords.length === 0) return { action: "unchanged" };
+  if (input.aRecords[0].content !== input.ipv4) return { action: "fail", reason: "The A record points to a different address" };
+  return { action: "remove", id: input.aRecords[0].id };
+}
+
 export function planDnsChange(input: {
   aRecords: DnsRecordRef[];
   cnameCount: number;
@@ -155,4 +167,28 @@ export async function upsertARecord(input: {
     body: JSON.stringify({ content: input.ipv4 }),
   });
   return { action: "updated", hostname: input.hostname, ipv4: input.ipv4 };
+}
+
+export async function deleteARecord(input: {
+  token: string;
+  hostname: string;
+  ipv4: string;
+  fetchImpl?: FetchLike;
+}): Promise<{ action: "removed" | "unchanged"; hostname: string }> {
+  const fetchImpl = input.fetchImpl ?? fetch;
+  const token = input.token.trim();
+  const zoneId = await findZoneId(token, input.hostname, fetchImpl);
+  const aBody = await cloudflare(token, recordsUrl(zoneId, "A", input.hostname), fetchImpl);
+  const cnameBody = await cloudflare(token, recordsUrl(zoneId, "CNAME", input.hostname), fetchImpl);
+  const plan = planDnsRemoval({
+    aRecords: recordRefs(listed(aBody)),
+    cnameCount: recordRefs(listed(cnameBody)).length,
+    ipv4: input.ipv4,
+  });
+  if (plan.action === "fail") throw new DnsError(plan.reason);
+  if (plan.action === "unchanged") return { action: "unchanged", hostname: input.hostname };
+  await cloudflare(token, `https://api.cloudflare.com/client/v4/zones/${zoneId}/dns_records/${plan.id}`, fetchImpl, {
+    method: "DELETE",
+  });
+  return { action: "removed", hostname: input.hostname };
 }

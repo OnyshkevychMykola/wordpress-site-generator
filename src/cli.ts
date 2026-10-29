@@ -1,11 +1,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { parse } from "dotenv";
 import path from "node:path";
+import { input } from "@inquirer/prompts";
 import { checkAll, checksExitCode, formatCheckLine } from "./check-all.js";
 import { databaseEnvKey, DatabaseError, ensureDatabase } from "./database.js";
 import { ensureWordPress, WordPressError, wordpressEnvKey } from "./wordpress.js";
 import { DnsError, upsertARecord } from "./dns.js";
-import { readSettings, writeEnvKeys, writeSettings } from "./env-file.js";
+import { destroySite } from "./destroy.js";
+import { deleteEnvKeys, readSettings, writeEnvKeys, writeSettings } from "./env-file.js";
 import { promptForSettings } from "./prompt.js";
 import type { CheckResult } from "./result.js";
 import { parseSiteFile, SiteFileError } from "./site-file.js";
@@ -382,6 +384,86 @@ async function layout(configPath: string | undefined): Promise<number> {
   }
 }
 
+function siteSecretKeys(hostname: string): string[] {
+  return [
+    databaseEnvKey(hostname, "NAME"),
+    databaseEnvKey(hostname, "USER"),
+    databaseEnvKey(hostname, "PASSWORD"),
+    wordpressEnvKey(hostname, "ADMIN_USER"),
+    wordpressEnvKey(hostname, "ADMIN_PASSWORD"),
+    wordpressEnvKey(hostname, "ADMIN_EMAIL"),
+  ];
+}
+
+async function destroy(configPath: string | undefined, confirmed: boolean): Promise<number> {
+  if (!configPath) {
+    console.error("Usage: npm run destroy -- <site.yaml>");
+    return 2;
+  }
+  if (!existsSync(envPath)) {
+    console.error("Run npm run setup first.");
+    return 2;
+  }
+  if (!existsSync(configPath)) {
+    console.error("Site file was not found.");
+    return 2;
+  }
+  const settings = readSettings(envPath);
+  if (!isToken(settings.CLOUDFLARE_API_TOKEN)) {
+    console.error("Cloudflare settings are incomplete.");
+    return 2;
+  }
+  if (!isHost(settings.CPANEL_HOST) || !isPort(settings.CPANEL_PORT) || !isUsername(settings.CPANEL_USERNAME) || !isToken(settings.CPANEL_API_TOKEN)) {
+    console.error("cPanel settings are incomplete.");
+    return 2;
+  }
+  if (!isHost(settings.SSH_HOST) || !isPort(settings.SSH_PORT) || !isUsername(settings.SSH_USERNAME) || !isPrivateKeyFile(settings.SSH_PRIVATE_KEY_PATH)) {
+    console.error("SSH settings are incomplete.");
+    return 2;
+  }
+  try {
+    const site = parseSiteFile(readFileSync(configPath, "utf8"));
+    if (!confirmed) {
+      const typed = await input({ message: `Type ${site.hostname} to destroy this site` });
+      if (typed.trim().toLowerCase() !== site.hostname.toLowerCase()) {
+        console.error("Destroy was cancelled.");
+        return 2;
+      }
+    }
+    const action = await destroySite({
+      cloudflareToken: settings.CLOUDFLARE_API_TOKEN,
+      hostname: site.hostname,
+      ipv4: site.ipv4,
+      cpanel: {
+        host: settings.CPANEL_HOST,
+        port: settings.CPANEL_PORT,
+        username: settings.CPANEL_USERNAME,
+        token: settings.CPANEL_API_TOKEN,
+      },
+      ssh: {
+        host: settings.SSH_HOST,
+        port: settings.SSH_PORT,
+        username: settings.SSH_USERNAME,
+        keyPath: settings.SSH_PRIVATE_KEY_PATH,
+      },
+    });
+    deleteEnvKeys(envPath, siteSecretKeys(site.hostname));
+    console.log(`Site  ${action}  ${site.hostname}`);
+    return 0;
+  } catch (error) {
+    if (isCancel(error)) return 2;
+    if (error instanceof SiteFileError) {
+      console.error(error.message);
+      return 2;
+    }
+    if (error instanceof DnsError || error instanceof DatabaseError || error instanceof SubdomainError || error instanceof WordPressError) {
+      console.error(error.message);
+      return 1;
+    }
+    throw error;
+  }
+}
+
 async function site(configPath: string | undefined): Promise<number> {
   if (!configPath) {
     console.error("Usage: npm run site -- <site.yaml>");
@@ -418,7 +500,8 @@ async function run(command: string | undefined, configPath: string | undefined):
   if (command === "https") return https(configPath);
   if (command === "layout") return layout(configPath);
   if (command === "site") return site(configPath);
-  console.error("Unknown command. Use setup, check, dns, subdomain, database, wordpress, theme, layout, https, or site.");
+  if (command === "destroy") return destroy(configPath, process.argv.includes("--yes"));
+  console.error("Unknown command. Use setup, check, dns, subdomain, database, wordpress, theme, layout, https, site, or destroy.");
   return 2;
 }
 
