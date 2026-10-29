@@ -1,0 +1,240 @@
+/*
+Theme Name: Business Card
+Template: twentytwentyfive
+Description: Business card child theme.
+Version: 1.0.0
+Text Domain: business-card
+*/
+
+/* Header */
+.wp-site-blocks > :has(> .site-header-bar) {
+	position: sticky;
+	top: 0;
+	z-index: 100;
+}
+.admin-bar .wp-site-blocks > :has(> .site-header-bar) { top: 32px; }
+.site-header-bar {
+	background: var(--wp--preset--color--black);
+	padding: 10px 30px;
+}
+.site-header-bar .wp-block-site-title a {
+	color: var(--wp--preset--color--white);
+	font-weight: 800;
+	text-decoration: none;
+	letter-spacing: 0.02em;
+}
+.main-site-navigation { font-size: 14px; color: var(--wp--preset--color--white); }
+.main-site-navigation a { transition: color 0.25s ease; }
+.main-site-navigation .wp-block-navigation__submenu-container {
+	background: var(--wp--preset--color--black) !important;
+	border: 0 !important;
+	padding: 8px 0;
+	min-width: 260px !important;
+}
+.main-site-navigation .wp-block-navigation__submenu-container a { padding: 8px 18px !important; }
+.main-site-navigation a:hover { color: var(--wp--preset--color--brand-red); }
+
+@media (min-width: 782px) and (prefers-reduced-motion: no-preference) {
+	.main-site-navigation.wp-block-navigation .wp-block-navigation-item.has-child > .wp-block-navigation__submenu-container {
+		height: auto;
+		width: auto;
+		overflow: visible;
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(14px);
+		pointer-events: none;
+		transition: opacity 0.4s ease, transform 0.4s ease, visibility 0s linear 0.4s;
+	}
+	.main-site-navigation.wp-block-navigation .wp-block-navigation-item.has-child:hover > .wp-block-navigation__submenu-container,
+	.main-site-navigation.wp-block-navigation .wp-block-navigation-item.has-child:focus-within > .wp-block-navigation__submenu-container,
+	.main-site-navigation.wp-block-navigation .wp-block-navigation-item.has-child > .wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
+		opacity: 1;
+		visibility: visible;
+		transform: translateY(0);
+		pointer-events: auto;
+		transition: opacity 0.4s ease, transform 0.4s ease, visibility 0s linear 0s;
+	}
+}
+.header-contact-buttons .wp-block-button__link { padding: 8px 16px; font-size: 12px; }
+
+/* Full-width sections sit edge to edge */
+.wp-site-blocks > *,
+.home .wp-block-post-content > .alignfull { margin-block-start: 0; }
+.solution-item-heading a,
+.home-hero-text-column a { text-decoration: none; }
+
+/* Shared section helpers */
+.section-dark { background: var(--wp--preset--color--black); color: var(--wp--preset--color--white); }
+.section-charcoal { background: linear-gradient(180deg, #4d4d4d 0%, #2b2b2b 100%); color: var(--wp--preset--color--white); }
+.section-light { background: var(--wp--preset--color--light-gray); }
+.section-padding { padding: 90px 30px !important; }
+.text-brand-red { color: var(--wp--preset--color--brand-red); }
+
+/* Hero */
+.home-hero-section { margin: 0 !important; gap: 0 !important; }
+.home-hero-text-column {
+	background: var(--wp--preset--color--deep-red);
+	color: var(--wp--preset--color--white);
+	padding: 60px 40px 60px 10% !important;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+}
+.home-hero-text-column h1 { font-size: clamp(42px, 5vw, 70px); font-weight: 900; line-height: 1.1; color: inherit; }
+.home-hero-image-column { background: var(--wp--preset--color--black); min-height: 420px; }
+.home-hero-image-column .wp-block-image,
+.home-hero-image-column img { margin: 0; height: 100%; width: 100%; object-fit: cover; }
+.home-hero-text-column .wp-block-button__link { background: var(--wp--preset--color--brand-red); }
+
+/* Solutions grid */
+.solutions-intro-heading { color: var(--wp--preset--color--brand-red); font-size: clamp(36px, 4vw, 52px); }
+.solution-item-heading { color: var(--wp--preset--color--white); font-size: 22px; }
+.solution-item-heading::before {
+	content: "";
+	display: block;
+	width: 18px;
+	height: 18px;
+	margin-bottom: 12px;
+	background: var(--wp--preset--color--brand-red);
+}
+.solution-item-text { color: #d0d0d0; font-size: 14px; }
+
+/* Service cards with image + red overlay */
+.service-card {
+	position: relative;
+	overflow: hidden;
+	aspect-ratio: 1 / 1;
+	border-radius: 4px;
+}
+.service-card .wp-block-image,
+.service-card img { margin: 0; width: 100%; height: 100%; object-fit: cover; }
+.service-card img { transition: transform 0.55s ease; }
+.service-card:hover img { transform: scale(1.06); }
+.service-card::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(180deg, rgba(230, 0, 35, 0.28) 0%, rgba(230, 0, 35, 0.82) 100%);
+	transition: background 0.45s ease;
+}
+.service-card:hover::after {
+	background: linear-gradient(180deg, rgba(230, 0, 35, 0.05) 0%, rgba(230, 0, 35, 0.45) 42%, rgba(20, 0, 0, 0.78) 100%);
+}
+.service-card-title {
+	position: absolute;
+	left: 14px;
+	right: 14px;
+	bottom: 20px;
+	z-index: 1;
+	margin: 0;
+	color: var(--wp--preset--color--white);
+	font-size: 20px;
+	line-height: 1.15;
+	transition: transform 0.4s ease;
+}
+.service-card:hover .service-card-title { transform: translateY(-6px); }
+.service-card-title a { color: inherit; text-decoration: none; }
+
+/* Stats + about */
+.stat-number-value {
+	color: var(--wp--preset--color--brand-red);
+	font-size: 44px;
+	font-weight: 700;
+	margin-bottom: 0;
+	line-height: 1.1;
+	font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.service-card img,
+	.service-card::after,
+	.service-card-title { transition: none; }
+	.service-card:hover img,
+	.service-card:hover .service-card-title { transform: none; }
+}
+.stat-number-label { font-weight: 600; font-size: 14px; margin-top: 4px; }
+.about-company-heading { color: var(--wp--preset--color--brand-red); }
+
+/* News cards (latest posts block) */
+.news-cards-grid.wp-block-latest-posts.is-grid li {
+	background: var(--wp--preset--color--light-gray);
+	padding: 16px 16px 24px;
+	border-radius: 6px;
+	box-sizing: border-box;
+}
+.news-cards-grid .wp-block-latest-posts__post-title {
+	display: block;
+	color: var(--wp--preset--color--brand-red);
+	font-weight: 700;
+	font-size: 20px;
+	text-decoration: none;
+	margin-top: 12px;
+}
+.news-cards-grid .wp-block-latest-posts__featured-image img { aspect-ratio: 16 / 10; object-fit: cover; width: 100%; }
+.news-cards-grid .wp-block-latest-posts__post-date { font-size: 12px; color: #777; }
+
+/* Subsidiaries */
+.subsidiary-banner { position: relative; }
+.subsidiary-banner img { width: 100%; max-height: 420px; object-fit: cover; }
+
+/* Career */
+.career-benefits-list { list-style: none; padding-left: 0; }
+.career-benefits-list li { padding-left: 26px; position: relative; margin-bottom: 8px; }
+.career-benefits-list li::before {
+	content: "✓";
+	position: absolute;
+	left: 0;
+	color: var(--wp--preset--color--brand-red);
+	font-weight: 700;
+}
+
+/* Vacancies (WP Job Manager) */
+ul.job_listings { border: 0 !important; }
+ul.job_listings li.job_listing { border: 0 !important; border-bottom: 1px solid #e5e5e5 !important; }
+ul.job_listings li.job_listing a { padding: 18px 0 !important; }
+ul.job_listings li.job_listing a:hover { background: var(--wp--preset--color--light-gray) !important; }
+ul.job_listings li.job_listing .position h3 { font-weight: 700; color: var(--wp--preset--color--black); }
+ul.job_listings li.job_listing img.company_logo,
+ul.job_listings li.job_listing .company { display: none; }
+ul.job_listings li.job_listing .position { padding-left: 0 !important; }
+
+.single_job_listing .company { display: none; }
+.single_job_listing .job-type { background: var(--wp--preset--color--brand-red) !important; color: #fff !important; }
+.single_job_listing .application_button {
+	background: var(--wp--preset--color--brand-red) !important;
+	color: #fff !important;
+	border: 0 !important;
+	padding: 12px 28px !important;
+	text-transform: uppercase;
+	font-weight: 700;
+}
+
+/* Contact form */
+.contact-form-section .wpcf7 input:not([type="submit"]),
+.contact-form-section .wpcf7 textarea {
+	width: 100%;
+	padding: 12px 14px;
+	border: 1px solid #ccc;
+	font: inherit;
+}
+.wpcf7 input[type="submit"] {
+	background: var(--wp--preset--color--brand-red);
+	color: var(--wp--preset--color--white);
+	border: 0;
+	padding: 12px 32px;
+	text-transform: uppercase;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+/* Footer */
+.site-footer-area { background: var(--wp--preset--color--black); color: var(--wp--preset--color--white); font-size: 14px; }
+.site-footer-area a { color: var(--wp--preset--color--white); text-decoration: none; }
+.site-footer-area a:hover { color: var(--wp--preset--color--brand-red); }
+.site-footer-area h6 { color: var(--wp--preset--color--brand-red); font-size: 15px; text-transform: uppercase; }
+.footer-copyright-row { border-top: 1px solid #333; font-size: 12px; color: #aaa; }
+
+@media (max-width: 781px) {
+	.home-hero-text-column { padding: 40px 24px !important; }
+	.section-padding { padding: 60px 20px !important; }
+}

@@ -1,0 +1,10 @@
+site:
+  hostname: demo.example.com
+  ipv4: 203.0.113.10
+  # skip leaves an existing A or CNAME record unchanged.
+  # onExisting: skip
+  # template: business-card
+  # template: wedding
+  # language: uk
+  # language: custom
+  # locale: de_DE

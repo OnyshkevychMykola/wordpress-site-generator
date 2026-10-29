@@ -1,0 +1,6 @@
+site:
+  hostname: shop.developsnow.com
+  ipv4: 45.94.159.104
+  onExisting: skip
+  template: wedding
+  language: uk

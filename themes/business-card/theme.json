@@ -1,0 +1,60 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/theme.json",
+	"version": 3,
+	"settings": {
+		"appearanceTools": true,
+		"color": {
+			"palette": [
+				{ "slug": "brand-red", "color": "#E60023", "name": "Brand red" },
+				{ "slug": "deep-red", "color": "#C4000F", "name": "Deep red" },
+				{ "slug": "black", "color": "#000000", "name": "Black" },
+				{ "slug": "charcoal", "color": "#3A3A3A", "name": "Charcoal" },
+				{ "slug": "light-gray", "color": "#F4F4F4", "name": "Light gray" },
+				{ "slug": "white", "color": "#FFFFFF", "name": "White" }
+			]
+		},
+		"layout": { "contentSize": "1140px", "wideSize": "1320px" },
+		"typography": {
+			"fontFamilies": [
+				{
+					"slug": "plus-jakarta-sans",
+					"name": "Plus Jakarta Sans",
+					"fontFamily": "\"Plus Jakarta Sans\", sans-serif",
+					"fontFace": [
+						{
+							"fontFamily": "Plus Jakarta Sans",
+							"fontWeight": "200 800",
+							"fontStyle": "normal",
+							"fontDisplay": "swap",
+							"src": [ "file:./assets/fonts/PlusJakartaSans-Variable.ttf" ]
+						}
+					]
+				}
+			]
+		}
+	},
+	"styles": {
+		"color": { "background": "#FFFFFF", "text": "#000000" },
+		"typography": {
+			"fontFamily": "var(--wp--preset--font-family--plus-jakarta-sans)",
+			"fontSize": "16px",
+			"lineHeight": "1.6"
+		},
+		"spacing": { "blockGap": "1.2rem" },
+		"elements": {
+			"heading": {
+				"typography": { "fontWeight": "800", "lineHeight": "1.15", "letterSpacing": "-0.01em" }
+			},
+			"link": {
+				"color": { "text": "var(--wp--preset--color--brand-red)" }
+			},
+			"button": {
+				"color": { "background": "var(--wp--preset--color--brand-red)", "text": "#FFFFFF" },
+				"border": { "radius": "0" },
+				"typography": { "fontSize": "13px", "fontWeight": "700", "textTransform": "uppercase", "letterSpacing": "0.03em" },
+				"spacing": { "padding": { "top": "12px", "bottom": "12px", "left": "22px", "right": "22px" } },
+				":hover": { "color": { "background": "var(--wp--preset--color--deep-red)", "text": "#FFFFFF" } }
+			}
+		}
+	}
+}

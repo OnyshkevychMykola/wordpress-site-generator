@@ -1,0 +1,18 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/theme.json",
+  "version": 3,
+  "settings": {
+    "appearanceTools": true,
+    "color": {
+      "palette": [
+        { "slug": "cream", "color": "#faf4ec", "name": "Cream" },
+        { "slug": "ink", "color": "#3d2714", "name": "Ink" },
+        { "slug": "accent", "color": "#c97a63", "name": "Accent" }
+      ]
+    },
+    "layout": { "contentSize": "680px", "wideSize": "680px" }
+  },
+  "styles": {
+    "color": { "background": "#faf4ec", "text": "#3d2714" }
+  }
+}

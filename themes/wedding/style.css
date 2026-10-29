@@ -1,0 +1,135 @@
+/*
+Theme Name: Wedding
+Template: twentytwentyfive
+Description: Wedding invitation child theme.
+Version: 1.0.0
+Text Domain: wedding
+*/
+
+.wedding-header { display: none; }
+
+.wedding-page {
+  background: #faf4ec;
+  color: #3d2714;
+  font-family: Lato, sans-serif;
+}
+
+.wedding-hero,
+.wedding-section {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 64px 24px;
+}
+
+.wedding-hero { padding-top: 88px; text-align: center; }
+
+.wedding-names {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-family: "Great Vibes", cursive;
+  font-size: clamp(58px, 12vw, 88px);
+  line-height: 1.05;
+}
+
+.wedding-name-second { text-align: right; }
+
+.wedding-rule {
+  height: 2px;
+  margin: 18px auto;
+  background: rgba(61, 39, 20, 0.3);
+}
+
+.wedding-tagline {
+  font-family: "Cormorant Garamond", serif;
+  font-size: 22px;
+  font-style: italic;
+  color: #7a5c42;
+}
+
+.wedding-heading-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.wedding-line {
+  flex: 1;
+  height: 1px;
+  background: rgba(180, 130, 100, 0.35);
+}
+
+.wedding-heading {
+  margin: 0;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.wedding-story { font-size: 18px; line-height: 1.7; }
+
+.wedding-calendar,
+.wedding-place,
+.wedding-plan {
+  background: #fffdf8;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(61, 39, 20, 0.06);
+}
+
+.wedding-calendar { padding: 28px; text-align: center; }
+
+.wedding-month {
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #a8896e;
+  font-size: 12px;
+}
+
+.wedding-day {
+  margin: 8px 0;
+  color: #c97a63;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 72px;
+  line-height: 1;
+}
+
+.wedding-places { display: grid; gap: 16px; }
+
+.wedding-place { padding: 22px; }
+
+.wedding-place h3 { margin: 0 0 8px; font-family: "Cormorant Garamond", serif; }
+
+.wedding-plan,
+.wedding-notes { margin: 0; padding: 8px 22px; list-style: none; }
+
+.wedding-plan li,
+.wedding-notes li { padding: 14px 0; border-bottom: 1px solid rgba(180, 130, 100, 0.18); }
+
+.wedding-plan span {
+  display: inline-block;
+  width: 72px;
+  color: #c97a63;
+  font-weight: 700;
+}
+
+.wedding-notes li {
+  margin: 12px 0;
+  padding: 16px;
+  background: #fdf3d0;
+  border: 1px solid #e8d89a;
+  border-radius: 8px;
+}
+
+.wedding-footer {
+  padding: 48px 24px 72px;
+  background: #faf4ec;
+  color: #3d2714;
+  text-align: center;
+  font-family: "Cormorant Garamond", serif;
+}
+
+.wedding-footer-names {
+  font-family: "Great Vibes", cursive;
+  font-size: 42px;
+}

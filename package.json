@@ -1,0 +1,32 @@
+{
+  "name": "wordpress-site-generator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "setup": "tsx src/cli.ts setup",
+    "check": "tsx src/cli.ts check",
+    "dns": "tsx src/cli.ts dns",
+    "subdomain": "tsx src/cli.ts subdomain",
+    "database": "tsx src/cli.ts database",
+    "wordpress": "tsx src/cli.ts wordpress",
+    "theme": "tsx src/cli.ts theme",
+    "https": "tsx src/cli.ts https",
+    "layout": "tsx src/cli.ts layout",
+    "site": "tsx src/cli.ts site",
+    "test": "tsx --test test/env-file.test.ts test/validate.test.ts test/cloudflare.test.ts test/cpanel.test.ts test/ssh.test.ts test/check-all.test.ts test/site-file.test.ts test/dns.test.ts test/subdomain.test.ts test/database.test.ts test/wordpress.test.ts test/theme.test.ts test/https.test.ts test/site-run.test.ts test/layout.test.ts"
+  },
+  "dependencies": {
+    "@inquirer/prompts": "^7.8.0",
+    "dotenv": "^16.6.1",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2"
+  }
+}
