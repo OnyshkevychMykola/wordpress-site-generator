@@ -15,6 +15,8 @@ import { ensureSubdomain, SubdomainError } from "./subdomain.js";
 import { ensureTheme, ThemeError } from "./theme.js";
 import { ensureHttps, HttpsError } from "./https.js";
 import { ensureLayout, LayoutError } from "./layout.js";
+import { ContentError, ensureClientContent } from "./client-content.js";
+import { DocumentRootError } from "./document-root.js";
 import { runSiteSteps, siteStepPlan } from "./site-run.js";
 import { isHost, isPort, isPrivateKeyFile, isToken, isUsername } from "./validate.js";
 
@@ -337,6 +339,52 @@ async function https(configPath: string | undefined): Promise<number> {
   }
 }
 
+async function content(configPath: string | undefined): Promise<number> {
+  if (!configPath) {
+    console.error("Usage: npm run content -- <site.yaml>");
+    return 2;
+  }
+  if (!existsSync(envPath)) {
+    console.error("Run npm run setup first.");
+    return 2;
+  }
+  if (!existsSync(configPath)) {
+    console.error("Site file was not found.");
+    return 2;
+  }
+  const settings = readSettings(envPath);
+  if (!isHost(settings.SSH_HOST) || !isPort(settings.SSH_PORT) || !isUsername(settings.SSH_USERNAME) || !isPrivateKeyFile(settings.SSH_PRIVATE_KEY_PATH)) {
+    console.error("SSH settings are incomplete.");
+    return 2;
+  }
+  try {
+    const site = parseSiteFile(readFileSync(configPath, "utf8"));
+    if (site.content !== "client" || !site.source) {
+      console.error("Set content: client and source in the site file.");
+      return 2;
+    }
+    const result = await ensureClientContent({
+      ssh: {
+        host: settings.SSH_HOST,
+        port: settings.SSH_PORT,
+        username: settings.SSH_USERNAME,
+        keyPath: settings.SSH_PRIVATE_KEY_PATH,
+      },
+      hostname: site.hostname,
+      documentRoot: site.documentRoot,
+      source: path.resolve(process.cwd(), site.source),
+    });
+    console.log(`Content  ${result.action}  ${site.hostname}`);
+    return 0;
+  } catch (error) {
+    if (error instanceof SiteFileError || error instanceof ContentError || error instanceof DocumentRootError) {
+      console.error(error.message);
+      return error instanceof SiteFileError ? 2 : 1;
+    }
+    throw error;
+  }
+}
+
 async function layout(configPath: string | undefined): Promise<number> {
   if (!configPath) {
     console.error("Usage: npm run layout -- <site.yaml>");
@@ -470,21 +518,25 @@ async function site(configPath: string | undefined): Promise<number> {
     return 2;
   }
   let template: string | undefined;
+  let contentName: "client" | undefined;
   if (existsSync(configPath)) {
     try {
-      template = parseSiteFile(readFileSync(configPath, "utf8")).template;
+      const parsed = parseSiteFile(readFileSync(configPath, "utf8"));
+      template = parsed.template;
+      contentName = parsed.content;
     } catch {
       template = undefined;
     }
   }
-  const plan = siteStepPlan(template);
+  const plan = siteStepPlan({ template, content: contentName });
   return runSiteSteps({
     dns: () => dns(configPath),
     subdomain: () => subdomain(configPath),
     database: () => database(configPath),
     wordpress: () => wordpress(configPath),
     theme: () => plan.runTheme ? theme(configPath) : Promise.resolve(0),
-    layout: () => layout(configPath),
+    layout: () => plan.runLayout ? layout(configPath) : Promise.resolve(0),
+    content: () => plan.runContent ? content(configPath) : Promise.resolve(0),
     https: () => https(configPath),
   });
 }
@@ -499,9 +551,10 @@ async function run(command: string | undefined, configPath: string | undefined):
   if (command === "theme") return theme(configPath);
   if (command === "https") return https(configPath);
   if (command === "layout") return layout(configPath);
+  if (command === "content") return content(configPath);
   if (command === "site") return site(configPath);
   if (command === "destroy") return destroy(configPath, process.argv.includes("--yes"));
-  console.error("Unknown command. Use setup, check, dns, subdomain, database, wordpress, theme, layout, https, site, or destroy.");
+  console.error("Unknown command. Use setup, check, dns, subdomain, database, wordpress, theme, layout, content, https, site, or destroy.");
   return 2;
 }
 

@@ -61,11 +61,17 @@ npm run https -- sites/site.yaml
 
 `layout` installs one home page when `site.yaml` sets `template`. `business-card` is a company page. `wedding` is an invitation with the couple, date, places, plan, and notes. It does not add photos, music, or an RSVP form. `language` can be `uk`, `en`, or `custom`. A custom language also needs `locale`, such as `de_DE`. The same template and language on a later run leaves the page unchanged. A different template or language updates the home page. Without `template`, the command does nothing.
 
+`content` fills an existing WordPress directory from `client-website`. It uploads the child theme, referenced images, and page files, then installs plugins on the server and creates or updates pages, news, and vacancies. It does not install WordPress, change `wp-config.php`, or create users. Set `content: client`, `source`, and `documentRoot: public_html` for the account's main domain. A later run updates the same pages. For `developsnow.com`, run this command on its own.
+
+```bash
+npm run content -- sites/client.yaml
+```
+
 ```bash
 npm run layout -- sites/site.yaml
 ```
 
-`site` runs those steps in order: DNS, subdomain, database, WordPress, theme, layout, and HTTPS. A site with `template` skips the Kadence theme step. A step that is already done stays unchanged. The command stops at the first failure, and the next run continues from the remaining work. `setup` stays separate.
+`site` runs those steps in order: DNS, subdomain, database, WordPress, theme, layout, content, and HTTPS. A site with `template` skips the Kadence theme step. A site with `content: client` skips Kadence and layout, then runs `content`. A step that is already done stays unchanged. The command stops at the first failure, and the next run continues from the remaining work. `setup` stays separate. The main domain is filled with `content` alone, because `site` installs WordPress into a subdomain directory.
 
 ```bash
 npm run site -- sites/site.yaml

@@ -1,5 +1,6 @@
 import { parse } from "yaml";
 import type { ExistingDnsPolicy } from "./dns.js";
+import { isDocumentRoot } from "./document-root.js";
 import { isHost, isIpv4 } from "./validate.js";
 
 export class SiteFileError extends Error {
@@ -23,6 +24,9 @@ export type SiteFile = {
   template?: SiteTemplate;
   language?: SiteLanguageName;
   locale?: string;
+  documentRoot?: string;
+  content?: "client";
+  source?: string;
 };
 
 function isLocale(value: string): boolean {
@@ -58,14 +62,15 @@ export function parseSiteFile(content: string): SiteFile {
   if (language !== undefined && language !== "uk" && language !== "en" && language !== "custom") {
     throw new SiteFileError("language must be uk, en, or custom.");
   }
-  if (template !== "business-card" && template !== "wedding") return { hostname, ipv4, onExisting };
+  const contentFields = readContentFields(document.site);
+  if (template !== "business-card" && template !== "wedding") return { hostname, ipv4, onExisting, ...contentFields };
 
   const selected = language ?? "uk";
   if (selected === "custom") {
     if (typeof locale !== "string" || !isLocale(locale)) {
       throw new SiteFileError("A custom language needs a locale such as de_DE.");
     }
-    return { hostname, ipv4, onExisting, template, language: "custom", locale };
+    return { hostname, ipv4, onExisting, template, language: "custom", locale, ...contentFields };
   }
   return {
     hostname,
@@ -74,5 +79,25 @@ export function parseSiteFile(content: string): SiteFile {
     template,
     language: selected,
     locale: selected === "en" ? "en_US" : "uk",
+    ...contentFields,
   };
+}
+
+function readContentFields(site: Record<string, unknown>): Pick<SiteFile, "documentRoot" | "content" | "source"> {
+  const fields: Pick<SiteFile, "documentRoot" | "content" | "source"> = {};
+  const { documentRoot, content, source, template } = site;
+  if (documentRoot !== undefined) {
+    if (typeof documentRoot !== "string" || !isDocumentRoot(documentRoot)) {
+      throw new SiteFileError("documentRoot must be public_html or public_html/<name>.");
+    }
+    fields.documentRoot = documentRoot;
+  }
+  if (content !== undefined && content !== "client") throw new SiteFileError("content must be client.");
+  if (content === "client") {
+    if (template !== undefined) throw new SiteFileError("content: client cannot be combined with a template.");
+    if (typeof source !== "string" || source.trim() === "") throw new SiteFileError("A client site needs source.");
+    fields.content = "client";
+    fields.source = source;
+  }
+  return fields;
 }

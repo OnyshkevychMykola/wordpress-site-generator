@@ -6,7 +6,7 @@ test("runs every site step when each one succeeds", async () => {
   const ran: string[] = [];
   const code = await runSiteSteps(recordingSteps(ran, {}));
   assert.equal(code, 0);
-  assert.deepEqual(ran, ["dns", "subdomain", "database", "wordpress", "theme", "layout", "https"]);
+  assert.deepEqual(ran, ["dns", "subdomain", "database", "wordpress", "theme", "layout", "content", "https"]);
 });
 
 test("stops at the first failed site step", async () => {
@@ -28,6 +28,7 @@ function recordingSteps(ran: string[], failures: Partial<Record<keyof SiteSteps,
     wordpress: step("wordpress"),
     theme: step("theme"),
     layout: step("layout"),
+    content: step("content"),
     https: step("https"),
   };
 }

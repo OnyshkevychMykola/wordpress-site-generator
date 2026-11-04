@@ -16,9 +16,10 @@
     "theme": "tsx src/cli.ts theme",
     "https": "tsx src/cli.ts https",
     "layout": "tsx src/cli.ts layout",
+    "content": "tsx src/cli.ts content",
     "site": "tsx src/cli.ts site",
     "destroy": "tsx src/cli.ts destroy",
-    "test": "tsx --test test/env-file.test.ts test/validate.test.ts test/cloudflare.test.ts test/cpanel.test.ts test/ssh.test.ts test/check-all.test.ts test/site-file.test.ts test/dns.test.ts test/subdomain.test.ts test/database.test.ts test/wordpress.test.ts test/theme.test.ts test/https.test.ts test/site-run.test.ts test/layout.test.ts test/destroy.test.ts"
+    "test": "tsx --test test/env-file.test.ts test/validate.test.ts test/cloudflare.test.ts test/cpanel.test.ts test/ssh.test.ts test/check-all.test.ts test/site-file.test.ts test/dns.test.ts test/subdomain.test.ts test/database.test.ts test/wordpress.test.ts test/theme.test.ts test/https.test.ts test/site-run.test.ts test/layout.test.ts test/client-content.test.ts test/destroy.test.ts"
   },
   "dependencies": {
     "@inquirer/prompts": "^7.8.0",

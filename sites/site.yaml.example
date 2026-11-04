@@ -8,3 +8,6 @@ site:
   # language: uk
   # language: custom
   # locale: de_DE
+  # documentRoot: public_html
+  # content: client
+  # source: ../client-website

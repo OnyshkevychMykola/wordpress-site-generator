@@ -41,3 +41,43 @@ test("rejects an IPv4 address used as the hostname", () => {
     SiteFileError,
   );
 });
+
+test("reads a client content source and document root", () => {
+  const site = parseSiteFile(`
+site:
+  hostname: developsnow.com
+  ipv4: 45.94.159.104
+  documentRoot: public_html
+  content: client
+  source: ../client-website
+`);
+  assert.equal(site.content, "client");
+  assert.equal(site.source, "../client-website");
+  assert.equal(site.documentRoot, "public_html");
+  assert.equal(site.template, undefined);
+});
+
+test("rejects client content without a source and content mixed with a template", () => {
+  assert.throws(() => parseSiteFile(`
+site:
+  hostname: developsnow.com
+  ipv4: 45.94.159.104
+  content: client
+`), SiteFileError);
+  assert.throws(() => parseSiteFile(`
+site:
+  hostname: shop.example.com
+  ipv4: 203.0.113.10
+  template: wedding
+  content: client
+  source: ../client-website
+`), SiteFileError);
+  assert.throws(() => parseSiteFile(`
+site:
+  hostname: developsnow.com
+  ipv4: 45.94.159.104
+  documentRoot: public_html/../secret
+  content: client
+  source: ../client-website
+`), SiteFileError);
+});

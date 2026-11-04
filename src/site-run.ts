@@ -5,13 +5,19 @@ export type SiteSteps = {
   wordpress: () => Promise<number>;
   theme: () => Promise<number>;
   layout: () => Promise<number>;
+  content: () => Promise<number>;
   https: () => Promise<number>;
 };
 
-const ORDER = ["dns", "subdomain", "database", "wordpress", "theme", "layout", "https"] as const;
+const ORDER = ["dns", "subdomain", "database", "wordpress", "theme", "layout", "content", "https"] as const;
 
-export function siteStepPlan(template?: string): { runTheme: boolean } {
-  return { runTheme: template === undefined };
+export function siteStepPlan(input: { template?: string; content?: "client" } = {}): { runTheme: boolean; runLayout: boolean; runContent: boolean } {
+  const client = input.content === "client";
+  return {
+    runTheme: !client && input.template === undefined,
+    runLayout: !client,
+    runContent: client,
+  };
 }
 
 export async function runSiteSteps(steps: SiteSteps): Promise<number> {

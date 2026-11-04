@@ -1,0 +1,6 @@
+site:
+  hostname: developsnow.com
+  ipv4: 45.94.159.104
+  documentRoot: public_html
+  content: client
+  source: ../client-website

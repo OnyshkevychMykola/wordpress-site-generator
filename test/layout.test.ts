@@ -106,17 +106,25 @@ test("builds a wedding invitation in uk and en", () => {
   assert.match(en, /Olena/);
   assert.doesNotMatch(uk, /Olena|Микола|Діана/);
   assert.equal(parseSiteFile(`${baseYaml}  template: wedding\n  language: uk\n`).template, "wedding");
-  assert.equal(siteStepPlan("wedding").runTheme, false);
+  assert.equal(siteStepPlan({ template: "wedding" }).runTheme, false);
+  assert.equal(siteStepPlan({ template: "wedding" }).runContent, false);
 });
 
 test("runs layout after the theme step and skips Kadence for a chosen template", async () => {
-  assert.equal(siteStepPlan("business-card").runTheme, false);
-  assert.equal(siteStepPlan(undefined).runTheme, true);
+  assert.equal(siteStepPlan({ template: "business-card" }).runTheme, false);
+  assert.equal(siteStepPlan({ template: "business-card" }).runContent, false);
+  assert.equal(siteStepPlan().runTheme, true);
+  assert.equal(siteStepPlan().runLayout, true);
+  assert.equal(siteStepPlan().runContent, false);
+  assert.equal(siteStepPlan({ content: "client" }).runTheme, false);
+  assert.equal(siteStepPlan({ content: "client" }).runLayout, false);
+  assert.equal(siteStepPlan({ content: "client" }).runContent, true);
   const ran: string[] = [];
   const code = await runSiteSteps(recordingSteps(ran));
   assert.equal(code, 0);
-  assert.deepEqual(ran, ["dns", "subdomain", "database", "wordpress", "theme", "layout", "https"]);
-  assert.ok(ran.indexOf("layout") < ran.indexOf("https"));
+  assert.deepEqual(ran, ["dns", "subdomain", "database", "wordpress", "theme", "layout", "content", "https"]);
+  assert.ok(ran.indexOf("layout") < ran.indexOf("content"));
+  assert.ok(ran.indexOf("content") < ran.indexOf("https"));
 });
 
 const layoutInput = {
@@ -137,6 +145,7 @@ function recordingSteps(ran: string[]): SiteSteps {
     wordpress: step("wordpress"),
     theme: step("theme"),
     layout: step("layout"),
+    content: step("content"),
     https: step("https"),
   };
 }
