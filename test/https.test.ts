@@ -158,3 +158,40 @@ const selfSignedCertificate = {
 function cpanelOk(data: unknown): Awaited<ReturnType<FetchLike>> {
   return { status: 200, json: async () => ({ status: 1, data }) };
 }
+
+test("main domain checks WordPress in public_html and needs no subdomain", async () => {
+  const script = wordpressHttpsScript({ documentRoot: "public_html", url: "https://developsnow.com" });
+  assert.match(script, /--path="\$HOME\/public_html"/);
+  assert.doesNotMatch(script, /public_html\//);
+
+  let remoteCommand = "";
+  const result = await ensureHttps({
+    ...httpsInput,
+    hostname: "developsnow.com",
+    documentRoot: "public_html",
+    fetchImpl: async () => cpanelOk([{
+      servername: "developsnow.com",
+      certificate: { is_self_signed: 0, domains: ["developsnow.com"] },
+    }]),
+    run: async (args) => {
+      remoteCommand = args.at(-1) ?? "";
+      return { exitCode: 0, stdout: "unchanged\n", stderr: "" };
+    },
+    pageFetch: async () => ({ status: 200 }),
+  });
+  assert.equal(result.url, "https://developsnow.com");
+  assert.match(remoteCommand, /\$HOME\/public_html"/);
+});
+
+test("an apex hostname without documentRoot stops before any request", async () => {
+  let called = false;
+  await assert.rejects(() => ensureHttps({
+    ...httpsInput,
+    hostname: "developsnow.com",
+    fetchImpl: async () => {
+      called = true;
+      return cpanelOk([]);
+    },
+  }), /documentRoot/);
+  assert.equal(called, false);
+});

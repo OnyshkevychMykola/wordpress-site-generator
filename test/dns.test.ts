@@ -118,7 +118,7 @@ test("does not write when a CNAME already uses the name", async () => {
 
 function mockFetch(
   calls: Array<{ url: string; method: string; body?: string; authorization?: string }>,
-  records: { aRecords?: Array<{ id: string; content: string }>; cnameRecords?: Array<{ id: string; content: string }> },
+  records: { aRecords?: Array<{ id: string; content: string; proxied?: boolean }>; cnameRecords?: Array<{ id: string; content: string }> },
 ): FetchLike {
   return async (input, init) => {
     calls.push({
@@ -140,3 +140,49 @@ function mockFetch(
     return { status: 200, json: async () => ({ success: true, result: { id: "new" } }) };
   };
 }
+
+test("creates a proxied record when proxied is true", async () => {
+  const calls: Array<{ url: string; method: string; body?: string }> = [];
+  await upsertARecord({ token, hostname, ipv4, proxied: true, fetchImpl: mockFetch(calls, { aRecords: [], cnameRecords: [] }) });
+  const post = calls.find((call) => call.method === "POST");
+  assert.equal(JSON.parse(post?.body ?? "").proxied, true);
+});
+
+test("turns the proxy on for a record with the right address", async () => {
+  assert.deepEqual(planDnsChange({
+    aRecords: [{ id: "rec1", content: ipv4, proxied: false }],
+    cnameCount: 0,
+    ipv4,
+    proxied: true,
+  }), { action: "update", id: "rec1" });
+  assert.deepEqual(planDnsChange({
+    aRecords: [{ id: "rec1", content: ipv4, proxied: true }],
+    cnameCount: 0,
+    ipv4,
+    proxied: true,
+  }), { action: "unchanged" });
+  assert.deepEqual(planDnsChange({
+    aRecords: [{ id: "rec1", content: ipv4, proxied: false }],
+    cnameCount: 0,
+    ipv4,
+    proxied: true,
+    onExisting: "skip",
+  }), { action: "unchanged" });
+  assert.deepEqual(planDnsChange({
+    aRecords: [{ id: "rec1", content: ipv4, proxied: false }],
+    cnameCount: 0,
+    ipv4,
+  }), { action: "unchanged" });
+
+  const calls: Array<{ url: string; method: string; body?: string }> = [];
+  const result = await upsertARecord({
+    token,
+    hostname,
+    ipv4,
+    proxied: true,
+    fetchImpl: mockFetch(calls, { aRecords: [{ id: "rec1", content: ipv4, proxied: false }] }),
+  });
+  assert.equal(result.action, "updated");
+  const patch = calls.find((call) => call.method === "PATCH");
+  assert.equal(patch?.body, JSON.stringify({ content: ipv4, proxied: true }));
+});

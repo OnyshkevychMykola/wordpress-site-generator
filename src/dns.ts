@@ -9,7 +9,7 @@ export class DnsError extends Error {
   }
 }
 
-export type DnsRecordRef = { id: string; content: string };
+export type DnsRecordRef = { id: string; content: string; proxied?: boolean };
 
 export type DnsPlan =
   | { action: "create" }
@@ -47,11 +47,17 @@ export function planDnsChange(input: {
   cnameCount: number;
   ipv4: string;
   onExisting?: ExistingDnsPolicy;
+  proxied?: boolean;
 }): DnsPlan {
   if (input.cnameCount > 0) return { action: "fail", reason: "A CNAME record already uses this hostname" };
   if (input.aRecords.length > 1) return { action: "fail", reason: "Several A records already use this hostname" };
   if (input.aRecords.length === 0) return { action: "create" };
-  if (input.aRecords[0].content === input.ipv4) return { action: "unchanged" };
+  if (input.aRecords[0].content === input.ipv4) {
+    const current = input.aRecords[0].proxied;
+    const proxyDiffers = input.proxied !== undefined && current !== undefined && current !== input.proxied;
+    if (proxyDiffers && input.onExisting !== "skip") return { action: "update", id: input.aRecords[0].id };
+    return { action: "unchanged" };
+  }
   if (input.onExisting === "skip") return { action: "fail", reason: "An A record already uses this hostname" };
   return { action: "update", id: input.aRecords[0].id };
 }
@@ -103,7 +109,7 @@ function recordRefs(items: unknown[]): DnsRecordRef[] {
     if (!isRecord(item) || typeof item.id !== "string" || typeof item.content !== "string") {
       throw new DnsError("Cloudflare returned an unexpected record");
     }
-    return { id: item.id, content: item.content };
+    return { id: item.id, content: item.content, proxied: typeof item.proxied === "boolean" ? item.proxied : undefined };
   });
 }
 
@@ -131,6 +137,7 @@ export async function upsertARecord(input: {
   hostname: string;
   ipv4: string;
   onExisting?: ExistingDnsPolicy;
+  proxied?: boolean;
   fetchImpl?: FetchLike;
 }): Promise<UpsertResult> {
   const fetchImpl = input.fetchImpl ?? fetch;
@@ -143,6 +150,7 @@ export async function upsertARecord(input: {
     cnameCount: recordRefs(listed(cnameBody)).length,
     ipv4: input.ipv4,
     onExisting: input.onExisting,
+    proxied: input.proxied,
   });
 
   if (plan.action === "fail") throw new DnsError(plan.reason);
@@ -156,7 +164,7 @@ export async function upsertARecord(input: {
         name: input.hostname,
         content: input.ipv4,
         ttl: 1,
-        proxied: false,
+        proxied: input.proxied ?? false,
       }),
     });
     return { action: "created", hostname: input.hostname, ipv4: input.ipv4 };
@@ -164,7 +172,7 @@ export async function upsertARecord(input: {
 
   await cloudflare(token, `https://api.cloudflare.com/client/v4/zones/${zoneId}/dns_records/${plan.id}`, fetchImpl, {
     method: "PATCH",
-    body: JSON.stringify({ content: input.ipv4 }),
+    body: JSON.stringify({ content: input.ipv4, ...(input.proxied === undefined ? {} : { proxied: input.proxied }) }),
   });
   return { action: "updated", hostname: input.hostname, ipv4: input.ipv4 };
 }

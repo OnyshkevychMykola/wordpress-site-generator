@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { runSiteSteps, type SiteSteps } from "../src/site-run.js";
+import { runSiteSteps, siteStepPlan, type SiteSteps } from "../src/site-run.js";
 
 test("runs every site step when each one succeeds", async () => {
   const ran: string[] = [];
@@ -32,3 +32,24 @@ function recordingSteps(ran: string[], failures: Partial<Record<keyof SiteSteps,
     https: step("https"),
   };
 }
+
+test("main domain with client content runs only dns, content, and https", () => {
+  const plan = siteStepPlan({ content: "client", mainDomain: true });
+  assert.deepEqual(plan, {
+    runSubdomain: false,
+    runDatabase: false,
+    runWordpress: false,
+    runTheme: false,
+    runLayout: false,
+    runContent: true,
+  });
+});
+
+test("a subdomain client site still installs WordPress before content", () => {
+  const plan = siteStepPlan({ content: "client" });
+  assert.equal(plan.runSubdomain, true);
+  assert.equal(plan.runDatabase, true);
+  assert.equal(plan.runWordpress, true);
+  assert.equal(plan.runContent, true);
+  assert.equal(plan.runLayout, false);
+});

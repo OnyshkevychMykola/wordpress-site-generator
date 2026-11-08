@@ -2,8 +2,30 @@ import { runRemoteCommand, type SshInput, type SshRunner } from "./checks/ssh.js
 import { removeDatabase } from "./database.js";
 import { deleteARecord } from "./dns.js";
 import { deleteSubdomain } from "./subdomain.js";
+import { resolveDocumentRoot } from "./document-root.js";
 import { documentRootLabel, WordPressError } from "./wordpress.js";
 import type { FetchLike } from "./checks/cloudflare.js";
+
+export class DestroyError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "DestroyError";
+  }
+}
+
+// destroy removes a whole subdomain site. On the main domain it would delete the live DNS record,
+// so refuse it before anything is touched.
+export function assertDestroyable(hostname: string, documentRoot?: string): void {
+  let root: string;
+  try {
+    root = resolveDocumentRoot(hostname, documentRoot);
+  } catch {
+    throw new DestroyError("destroy only removes a site on a direct subdomain, not the main domain.");
+  }
+  if (root === "public_html") {
+    throw new DestroyError("destroy only removes a site on a direct subdomain, not the main domain.");
+  }
+}
 
 export function removeFilesScript(label: string): string {
   const dir = `"$HOME/public_html/${label}"`;
@@ -32,12 +54,14 @@ export async function removeSiteFiles(input: {
 export async function destroySite(input: {
   cloudflareToken: string;
   hostname: string;
+  documentRoot?: string;
   ipv4: string;
   cpanel: { host: string; port: string; username: string; token: string };
   ssh: SshInput;
   fetchImpl?: FetchLike;
   run?: SshRunner;
 }): Promise<"removed" | "unchanged"> {
+  assertDestroyable(input.hostname, input.documentRoot);
   const dns = await deleteARecord({
     token: input.cloudflareToken,
     hostname: input.hostname,

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { removeDatabase } from "../src/database.js";
-import { destroySite, removeFilesScript, removeSiteFiles } from "../src/destroy.js";
+import { assertDestroyable, DestroyError, destroySite, removeFilesScript, removeSiteFiles } from "../src/destroy.js";
 import { deleteARecord, planDnsRemoval } from "../src/dns.js";
 import { removeEnvKeys } from "../src/env-file.js";
 import { planSubdomainRemoval } from "../src/subdomain.js";
@@ -223,3 +223,30 @@ function json(body: unknown) {
 function cpanel(data: unknown) {
   return json({ result: { status: 1, data } });
 }
+
+test("destroy refuses the main domain before touching anything", async () => {
+  assert.throws(() => assertDestroyable("developsnow.com", "public_html"), DestroyError);
+  assert.throws(() => assertDestroyable("developsnow.com"), DestroyError);
+  assert.throws(() => assertDestroyable("www.developsnow.com"), DestroyError);
+  assert.doesNotThrow(() => assertDestroyable("shop.developsnow.com"));
+  assert.doesNotThrow(() => assertDestroyable("shop.developsnow.com", "public_html/shop"));
+
+  let called = false;
+  await assert.rejects(() => destroySite({
+    cloudflareToken: "cf",
+    hostname: "developsnow.com",
+    documentRoot: "public_html",
+    ipv4,
+    cpanel: { host: "server.example", port: "2083", username: "hhqsi195", token: "cp" },
+    ssh: { host: "server.example", port: "22", username: "hhqsi195", keyPath: "C:/keys/id" },
+    fetchImpl: async () => {
+      called = true;
+      return { status: 200, json: async () => ({ success: true, result: [] }) };
+    },
+    run: async () => {
+      called = true;
+      return { exitCode: 0, stdout: "removed", stderr: "" };
+    },
+  }), DestroyError);
+  assert.equal(called, false);
+});

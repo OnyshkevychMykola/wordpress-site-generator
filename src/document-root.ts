@@ -13,6 +13,10 @@ export function isDocumentRoot(value: string): boolean {
   return match !== null && labelPattern.test(match[1] ?? "");
 }
 
+export function isMainDomainRoot(documentRoot: string | undefined): boolean {
+  return documentRoot === "public_html";
+}
+
 export function resolveDocumentRoot(hostname: string, documentRoot?: string): string {
   if (documentRoot !== undefined) {
     if (!isDocumentRoot(documentRoot)) {

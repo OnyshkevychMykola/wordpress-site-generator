@@ -27,6 +27,8 @@ export type SiteFile = {
   documentRoot?: string;
   content?: "client";
   source?: string;
+  proxied?: boolean;
+  www?: boolean;
 };
 
 function isLocale(value: string): boolean {
@@ -62,8 +64,9 @@ export function parseSiteFile(content: string): SiteFile {
   if (language !== undefined && language !== "uk" && language !== "en" && language !== "custom") {
     throw new SiteFileError("language must be uk, en, or custom.");
   }
-  const contentFields = readContentFields(document.site);
+  const contentFields = { ...readContentFields(document.site), ...readDnsFields(document.site) };
   if (template !== "business-card" && template !== "wedding") return { hostname, ipv4, onExisting, ...contentFields };
+  if (contentFields.www) throw new SiteFileError("www cannot be combined with a template.");
 
   const selected = language ?? "uk";
   if (selected === "custom") {
@@ -81,6 +84,21 @@ export function parseSiteFile(content: string): SiteFile {
     locale: selected === "en" ? "en_US" : "uk",
     ...contentFields,
   };
+}
+
+function readDnsFields(site: Record<string, unknown>): Pick<SiteFile, "proxied" | "www"> {
+  const fields: Pick<SiteFile, "proxied" | "www"> = {};
+  const { proxied, www, documentRoot } = site;
+  if (proxied !== undefined) {
+    if (typeof proxied !== "boolean") throw new SiteFileError("proxied must be true or false.");
+    fields.proxied = proxied;
+  }
+  if (www !== undefined) {
+    if (typeof www !== "boolean") throw new SiteFileError("www must be true or false.");
+    if (www && documentRoot !== "public_html") throw new SiteFileError("www is only for the main domain (documentRoot: public_html).");
+    fields.www = www;
+  }
+  return fields;
 }
 
 function readContentFields(site: Record<string, unknown>): Pick<SiteFile, "documentRoot" | "content" | "source"> {

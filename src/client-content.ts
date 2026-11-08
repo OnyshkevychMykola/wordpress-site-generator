@@ -5,18 +5,9 @@ import path from "node:path";
 import { buildRemoteSshArgs, type SshInput, type SshOutcome } from "./checks/ssh.js";
 import { resolveDocumentRoot } from "./document-root.js";
 
-export const clientMediaFiles = [
-  "2025/09/07/frontb.jpeg",
-  "2025/08/26/fyzicka.jpg",
-  "2025/08/08/fac_1_top.jpg",
-  "2025/08/26/technologie.jpg",
-  "2025/08/30/pco1.jpg",
-  "2025/08/26/transport.jpg",
-  "2025/08/26/front_man.jpg",
-  "konf1.jpg",
-  "8271.jpg",
-  "2025/08/30/akce1.jpeg",
-];
+const setupFiles = ["content.sh", "job-translations.php", "translate-en.php", "translate-uk.php"];
+// Full-size originals behind the theme's .webp files; not used by the site.
+const themeSourceImages = "client-theme/assets/images/sources/";
 
 export class ContentError extends Error {
   constructor(message: string) {
@@ -35,7 +26,15 @@ export function remoteProvisionCommand(documentRoot: string): string {
     `mkdir -p ${wp}/wp-content/themes`,
     `rm -rf ${wp}/wp-content/themes/client-theme`,
     `cp -a "$staging/client-theme" ${wp}/wp-content/themes/client-theme`,
-    `sh "$staging/content.sh" ${wp} "$staging/content" "$staging/images" "$staging/cf7.php"`,
+    `sh "$staging/content.sh" ${wp} "$staging/content"`,
+    `logo=$(wp option get site_icon --path=${wp} 2>/dev/null || true)`,
+    `logo=$(printf '%s' "$logo" | tr -d '[:space:]')`,
+    `if [ -z "$logo" ] || [ "$logo" = "0" ]; then logo=$(wp media import ${wp}/wp-content/themes/client-theme/assets/images/brand/logo.png --path=${wp} --porcelain | tr -d '[:space:]'); fi`,
+    `wp option update site_icon "$logo" --path=${wp} >/dev/null`,
+    `export CLIENT_CONTENT_DIR="$staging/content"`,
+    `wp eval-file "$staging/translate-en.php" --path=${wp} >&2`,
+    `wp language core install uk --path=${wp} >/dev/null`,
+    `wp eval-file "$staging/translate-uk.php" --path=${wp} >&2`,
   ].join("\n");
 }
 
@@ -65,26 +64,22 @@ function isFile(file: string): boolean {
 }
 
 export function listContentPayload(source: string): string[] {
-  const theme = walk(path.join(source, "theme", "client-theme"), "client-theme");
+  const theme = walk(path.join(source, "theme", "client-theme"), "client-theme").filter(
+    (file) => !file.startsWith(themeSourceImages),
+  );
   const pages = walk(path.join(source, "setup", "content"), "content");
-  for (const name of ["content.sh", "cf7.php"]) {
+  for (const name of setupFiles) {
     if (!isFile(path.join(source, "setup", name))) throw new ContentError(`Content source was not found: ${name}`);
   }
-  const images = clientMediaFiles.map((file) => {
-    const full = path.join(source, "reference", "www.abasco.cz", "images", ...file.split("/"));
-    if (!isFile(full)) throw new ContentError(`Image was not found: ${file}`);
-    return `images/${file}`;
-  });
-  return ["content.sh", "cf7.php", ...pages, ...theme, ...images];
+  return [...setupFiles, ...pages, ...theme];
 }
 
 function sourceFile(source: string, payloadPath: string): string {
   if (payloadPath.startsWith("client-theme/")) return path.join(source, "theme", ...payloadPath.split("/"));
   if (payloadPath.startsWith("content/")) return path.join(source, "setup", ...payloadPath.split("/"));
-  if (payloadPath.startsWith("images/")) {
-    return path.join(source, "reference", "www.abasco.cz", "images", ...payloadPath.slice("images/".length).split("/"));
+  if (setupFiles.includes(payloadPath)) {
+    return path.join(source, "setup", payloadPath);
   }
-  if (payloadPath === "content.sh" || payloadPath === "cf7.php") return path.join(source, "setup", payloadPath);
   throw new ContentError(`Unexpected payload path: ${payloadPath}`);
 }
 

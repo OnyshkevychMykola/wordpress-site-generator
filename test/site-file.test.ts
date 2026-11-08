@@ -81,3 +81,33 @@ site:
   source: ../client-website
 `), SiteFileError);
 });
+
+test("reads proxied and www for the main domain", () => {
+  const site = parseSiteFile(`
+site:
+  hostname: developsnow.com
+  ipv4: 45.94.159.104
+  documentRoot: public_html
+  content: client
+  source: ../client-website
+  proxied: true
+  www: true
+`);
+  assert.equal(site.proxied, true);
+  assert.equal(site.www, true);
+});
+
+test("rejects www on a subdomain and non-boolean flags", () => {
+  assert.throws(() => parseSiteFile(`
+site:
+  hostname: shop.example.com
+  ipv4: 203.0.113.10
+  www: true
+`), SiteFileError);
+  assert.throws(() => parseSiteFile(`
+site:
+  hostname: shop.example.com
+  ipv4: 203.0.113.10
+  proxied: yes please
+`), SiteFileError);
+});

@@ -1,7 +1,8 @@
 import type { FetchLike } from "./checks/cloudflare.js";
 import { parseCpanelResponse } from "./checks/cpanel.js";
 import { runRemoteCommand, type SshInput, type SshRunner } from "./checks/ssh.js";
-import { documentRootLabel, shellQuote } from "./wordpress.js";
+import { DocumentRootError, resolveDocumentRoot } from "./document-root.js";
+import { shellQuote } from "./wordpress.js";
 
 const POLL_INTERVAL_MS = 10_000;
 const POLL_DEADLINE_MS = 180_000;
@@ -59,8 +60,8 @@ export function certificateIsReady(body: unknown, hostname: string): boolean {
   });
 }
 
-export function wordpressHttpsScript(input: { label: string; url: string }): string {
-  const dir = `"$HOME/public_html/${input.label}"`;
+export function wordpressHttpsScript(input: { label?: string; documentRoot?: string; url: string }): string {
+  const dir = `"$HOME/${input.documentRoot ?? `public_html/${input.label ?? ""}`}"`;
   const url = shellQuote(input.url);
   return [
     "set -eu",
@@ -108,6 +109,7 @@ export async function ensureHttps(input: {
   token: string;
   ssh: SshInput;
   hostname: string;
+  documentRoot?: string;
   fetchImpl?: FetchLike;
   pageFetch?: PageFetch;
   run?: SshRunner;
@@ -121,6 +123,13 @@ export async function ensureHttps(input: {
   const username = input.username.trim();
   const token = input.token.trim();
   const hostname = input.hostname.toLowerCase();
+  let documentRoot: string;
+  try {
+    documentRoot = resolveDocumentRoot(hostname, input.documentRoot);
+  } catch (error) {
+    if (error instanceof DocumentRootError) throw new HttpsError(error.message);
+    throw error;
+  }
   const origin = `https://${input.host}:${input.port}`;
   const listUrl = `${origin}/execute/SSL/installed_hosts`;
 
@@ -139,14 +148,8 @@ export async function ensureHttps(input: {
     }
   }
 
-  let label: string;
-  try {
-    label = documentRootLabel(hostname);
-  } catch (error) {
-    throw new HttpsError(error instanceof Error ? error.message : "The hostname is not a direct subdomain.");
-  }
   const url = `https://${hostname}`;
-  const outcome = await runRemoteCommand(input.ssh, wordpressHttpsScript({ label, url }), 60_000, input.run);
+  const outcome = await runRemoteCommand(input.ssh, wordpressHttpsScript({ documentRoot, url }), 60_000, input.run);
   if (outcome.error) throw new HttpsError(redact(outcome.error, [token]));
   const status = outcome.stdout.trim();
   if (outcome.exitCode !== 0 || (status !== "created" && status !== "unchanged")) {

@@ -6,7 +6,6 @@ import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 import {
   buildContentArchive,
-  clientMediaFiles,
   ensureClientContent,
   listContentPayload,
   remoteProvisionCommand,
@@ -29,25 +28,26 @@ test("content script updates pages and does not install WordPress or users", () 
   assert.match(script, /wp plugin install/);
   assert.match(script, /wp post update/);
   assert.match(script, /wp post list --post_type=page --name=/);
-  assert.match(script, /media-hero/);
   assert.doesNotMatch(script, /wp core install/);
   assert.doesNotMatch(script, /wp config create/);
   assert.doesNotMatch(script, /wp user create/);
-  for (const file of clientMediaFiles) assert.match(script, new RegExp(file.replaceAll(".", "\\.")));
+  assert.doesNotMatch(script, /wp media import/);
 });
 
-test("payload contains the theme, pages, form, and referenced images", () => {
+test("payload contains the theme, pages, and setup scripts", () => {
   const files = listContentPayload(source);
   assert.ok(files.includes("content.sh"));
-  assert.ok(files.includes("cf7.php"));
+  assert.ok(files.includes("job-translations.php"));
+  assert.ok(files.includes("translate-en.php"));
   assert.ok(files.includes("content/home.html"));
   assert.ok(files.includes("client-theme/style.css"));
-  assert.ok(files.includes("images/2025/09/07/frontb.jpeg"));
   assert.equal(files.some((file) => file.includes("migration")), false);
-  assert.equal(files.some((file) => file.startsWith("reference")), false);
+  assert.ok(files.includes("client-theme/assets/images/brand/logo.png"));
+  assert.equal(files.some((file) => file.startsWith("images/")), false);
+  assert.equal(files.some((file) => file.startsWith("client-theme/assets/images/sources/")), false);
 });
 
-test("archive stores theme, pages, and images at the payload root", async () => {
+test("archive stores theme, pages, and scripts at the payload root", async () => {
   const archive = await buildContentArchive(source);
   const listed = await new Promise<string>((resolve, reject) => {
     const child = spawn("tar", ["-tf", "-"], { windowsHide: true });
@@ -63,7 +63,7 @@ test("archive stores theme, pages, and images at the payload root", async () => 
   assert.ok(names.includes("content.sh"));
   assert.ok(names.includes("content/home.html"));
   assert.ok(names.includes("client-theme/style.css"));
-  assert.ok(names.includes("images/konf1.jpg"));
+  assert.ok(names.includes("job-translations.php"));
   assert.equal(names.some((name) => name.includes("migration")), false);
 });
 
@@ -74,6 +74,7 @@ test("remote command targets the document root and leaves the install alone", as
   assert.equal(apex.includes("public_html/public_html"), false);
   assert.match(shop, /\$HOME\/public_html\/shop\/wp-content\/themes\/client-theme/);
   assert.equal(apex.includes("wp core install"), false);
+  assert.match(apex, /client-theme\/assets\/images\/brand\/logo\.png/);
   let command = "";
   const result = await ensureClientContent({
     ssh: { host: "server.example", port: "22", username: "hhqsi195", keyPath: "C:/keys/id" },

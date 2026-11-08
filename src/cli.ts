@@ -6,7 +6,7 @@ import { checkAll, checksExitCode, formatCheckLine } from "./check-all.js";
 import { databaseEnvKey, DatabaseError, ensureDatabase } from "./database.js";
 import { ensureWordPress, WordPressError, wordpressEnvKey } from "./wordpress.js";
 import { DnsError, upsertARecord } from "./dns.js";
-import { destroySite } from "./destroy.js";
+import { assertDestroyable, DestroyError, destroySite } from "./destroy.js";
 import { deleteEnvKeys, readSettings, writeEnvKeys, writeSettings } from "./env-file.js";
 import { promptForSettings } from "./prompt.js";
 import type { CheckResult } from "./result.js";
@@ -16,7 +16,7 @@ import { ensureTheme, ThemeError } from "./theme.js";
 import { ensureHttps, HttpsError } from "./https.js";
 import { ensureLayout, LayoutError } from "./layout.js";
 import { ContentError, ensureClientContent } from "./client-content.js";
-import { DocumentRootError } from "./document-root.js";
+import { DocumentRootError, isMainDomainRoot } from "./document-root.js";
 import { runSiteSteps, siteStepPlan } from "./site-run.js";
 import { isHost, isPort, isPrivateKeyFile, isToken, isUsername } from "./validate.js";
 
@@ -71,13 +71,17 @@ async function dns(configPath: string | undefined): Promise<number> {
 
   try {
     const site = parseSiteFile(readFileSync(configPath, "utf8"));
-    const result = await upsertARecord({
-      token,
-      hostname: site.hostname,
-      ipv4: site.ipv4,
-      onExisting: site.onExisting,
-    });
-    console.log(`Cloudflare dns  ${result.action}  ${result.hostname} -> ${result.ipv4}`);
+    const hostnames = site.www ? [site.hostname, `www.${site.hostname}`] : [site.hostname];
+    for (const hostname of hostnames) {
+      const result = await upsertARecord({
+        token,
+        hostname,
+        ipv4: site.ipv4,
+        onExisting: site.onExisting,
+        proxied: site.proxied,
+      });
+      console.log(`Cloudflare dns  ${result.action}  ${result.hostname} -> ${result.ipv4}`);
+    }
     return 0;
   } catch (error) {
     if (error instanceof SiteFileError) {
@@ -327,6 +331,7 @@ async function https(configPath: string | undefined): Promise<number> {
         keyPath: settings.SSH_PRIVATE_KEY_PATH,
       },
       hostname: site.hostname,
+      documentRoot: site.documentRoot,
     });
     console.log(`HTTPS  ${result.action}  ${result.url}`);
     return 0;
@@ -471,6 +476,7 @@ async function destroy(configPath: string | undefined, confirmed: boolean): Prom
   }
   try {
     const site = parseSiteFile(readFileSync(configPath, "utf8"));
+    assertDestroyable(site.hostname, site.documentRoot);
     if (!confirmed) {
       const typed = await input({ message: `Type ${site.hostname} to destroy this site` });
       if (typed.trim().toLowerCase() !== site.hostname.toLowerCase()) {
@@ -481,6 +487,7 @@ async function destroy(configPath: string | undefined, confirmed: boolean): Prom
     const action = await destroySite({
       cloudflareToken: settings.CLOUDFLARE_API_TOKEN,
       hostname: site.hostname,
+      documentRoot: site.documentRoot,
       ipv4: site.ipv4,
       cpanel: {
         host: settings.CPANEL_HOST,
@@ -500,7 +507,7 @@ async function destroy(configPath: string | undefined, confirmed: boolean): Prom
     return 0;
   } catch (error) {
     if (isCancel(error)) return 2;
-    if (error instanceof SiteFileError) {
+    if (error instanceof SiteFileError || error instanceof DestroyError) {
       console.error(error.message);
       return 2;
     }
@@ -519,21 +526,27 @@ async function site(configPath: string | undefined): Promise<number> {
   }
   let template: string | undefined;
   let contentName: "client" | undefined;
+  let mainDomain = false;
   if (existsSync(configPath)) {
     try {
       const parsed = parseSiteFile(readFileSync(configPath, "utf8"));
       template = parsed.template;
       contentName = parsed.content;
+      mainDomain = isMainDomainRoot(parsed.documentRoot);
     } catch {
       template = undefined;
     }
   }
-  const plan = siteStepPlan({ template, content: contentName });
+  if (mainDomain && contentName !== "client") {
+    console.error("The main domain needs content: client. Other sites go on a subdomain.");
+    return 2;
+  }
+  const plan = siteStepPlan({ template, content: contentName, mainDomain });
   return runSiteSteps({
     dns: () => dns(configPath),
-    subdomain: () => subdomain(configPath),
-    database: () => database(configPath),
-    wordpress: () => wordpress(configPath),
+    subdomain: () => plan.runSubdomain ? subdomain(configPath) : Promise.resolve(0),
+    database: () => plan.runDatabase ? database(configPath) : Promise.resolve(0),
+    wordpress: () => plan.runWordpress ? wordpress(configPath) : Promise.resolve(0),
     theme: () => plan.runTheme ? theme(configPath) : Promise.resolve(0),
     layout: () => plan.runLayout ? layout(configPath) : Promise.resolve(0),
     content: () => plan.runContent ? content(configPath) : Promise.resolve(0),

@@ -4,3 +4,5 @@ site:
   documentRoot: public_html
   content: client
   source: ../client-website
+  proxied: true
+  www: true
